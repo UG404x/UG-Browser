@@ -1,0 +1,83 @@
+# UG Browser — Codemagic build
+# Unsigned IPA build (sign later with certificate / Apple ID in UG Sign).
+# Same pattern as UG Sign 3.0: XcodeGen project, mac_mini_m2, no signing.
+workflows:
+  ug-browser:
+    name: UG Browser unsigned IPA
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      xcode: latest
+      vars:
+        XCODE_PROJECT: "UGBrowser.xcodeproj"
+        XCODE_SCHEME: "UGBrowser"
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: "main"
+          include: true
+          source: true
+    scripts:
+      - name: Unpack source zip if present
+        script: |
+          set -e
+          if [ -f UGBrowser-source.zip ]; then
+            echo "Found UGBrowser-source.zip, unpacking over checkout"
+            rm -rf /tmp/ugb && mkdir -p /tmp/ugb
+            unzip -o UGBrowser-source.zip -d /tmp/ugb
+            rsync -a --exclude .git /tmp/ugb/ ./
+          else
+            echo "No source zip, using checked-out source"
+          fi
+          ls project.yml app/Sources/BrowserView.swift
+      - name: Show Xcode version
+        script: |
+          xcodebuild -version
+          sw_vers
+      - name: Refresh filter rules (EasyList + EasyPrivacy + uBlock)
+        script: |
+          set -e
+          # Downloads the lists at build time and converts the subset
+          # WebKit can express. If a list is unreachable the converter
+          # keeps going; with no lists at all it falls back to the
+          # bundled seed domains, so this step never blocks the build.
+          python3 tools/convert_filters.py --download \
+            --out app/Resources/rules.json --max-domains 40000
+          ls -la app/Resources/rules.json
+      - name: Install XcodeGen and generate project
+        script: |
+          set -e
+          brew install xcodegen
+          xcodegen generate
+          ls -la UGBrowser.xcodeproj
+      - name: Build unsigned Release for iphoneos
+        script: |
+          set -o pipefail
+          xcodebuild -project "$XCODE_PROJECT" -scheme "$XCODE_SCHEME" \
+            -configuration Release -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath DerivedData \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build 2>&1 | tee xcodebuild.log | grep -E "error:|BUILD" || true
+          grep -q "BUILD SUCCEEDED" xcodebuild.log
+          test -f DerivedData/Build/Products/Release-iphoneos/UGBrowser.app/Info.plist
+          test -f DerivedData/Build/Products/Release-iphoneos/UGBrowser.app/rules.json
+      - name: Package UGBrowser.ipa
+        script: |
+          set -e
+          rm -rf Payload UGBrowser.ipa
+          mkdir -p Payload
+          cp -R DerivedData/Build/Products/Release-iphoneos/UGBrowser.app Payload/UGBrowser.app
+          zip -qry UGBrowser.ipa Payload
+          ls -la UGBrowser.ipa
+    artifacts:
+      - UGBrowser.ipa
+      - xcodebuild.log
+    publishing:
+      email:
+        recipients:
+          - jahid.2025usa@gmail.com
+        notify:
+          success: true
+          failure: true
