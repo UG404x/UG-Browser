@@ -43,7 +43,7 @@ workflows:
           # keeps going; with no lists at all it falls back to the
           # bundled seed domains, so this step never blocks the build.
           python3 tools/convert_filters.py --download \
-            --out app/Resources/rules.json --max-domains 40000
+            --out app/Resources/rules.json --max-domains 25000
           ls -la app/Resources/rules.json
       - name: Install XcodeGen and generate project
         script: |
@@ -53,24 +53,43 @@ workflows:
           ls -la UGBrowser.xcodeproj
       - name: Build unsigned Release for iphoneos
         script: |
-          set -o pipefail
+          # set -e + pipefail: a failed compile MUST fail the build.
+          # v1.1.0 shipped an IPA with no executable because the old
+          # script masked xcodebuild failure (grep || true, no set -e)
+          # and packaged the partial resource-only .app bundle.
+          set -euo pipefail
+          rm -rf DerivedData
           xcodebuild -project "$XCODE_PROJECT" -scheme "$XCODE_SCHEME" \
             -configuration Release -sdk iphoneos \
             -destination 'generic/platform=iOS' \
             -derivedDataPath DerivedData \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
-            build 2>&1 | tee xcodebuild.log | grep -E "error:|BUILD" || true
+            build 2>&1 | tee xcodebuild.log
           grep -q "BUILD SUCCEEDED" xcodebuild.log
-          test -f DerivedData/Build/Products/Release-iphoneos/UGBrowser.app/Info.plist
-          test -f DerivedData/Build/Products/Release-iphoneos/UGBrowser.app/rules.json
+          APP="DerivedData/Build/Products/Release-iphoneos/UGBrowser.app"
+          ls -la "$APP"
+          test -f "$APP/Info.plist"
+          test -f "$APP/rules.json"
+          if [ ! -x "$APP/UGBrowser" ]; then
+            echo "ERROR: executable missing: $APP/UGBrowser"
+            grep -E "error:|BUILD FAILED" xcodebuild.log || true
+            exit 1
+          fi
+          file "$APP/UGBrowser"
       - name: Package UGBrowser.ipa
         script: |
-          set -e
+          set -euo pipefail
+          APP="DerivedData/Build/Products/Release-iphoneos/UGBrowser.app"
+          test -x "$APP/UGBrowser"
           rm -rf Payload UGBrowser.ipa
           mkdir -p Payload
-          cp -R DerivedData/Build/Products/Release-iphoneos/UGBrowser.app Payload/UGBrowser.app
+          cp -R "$APP" Payload/UGBrowser.app
+          ls -la Payload/UGBrowser.app
+          test -x Payload/UGBrowser.app/UGBrowser
           zip -qry UGBrowser.ipa Payload
           ls -la UGBrowser.ipa
+          unzip -l UGBrowser.ipa
+          unzip -l UGBrowser.ipa | grep -q "Payload/UGBrowser.app/UGBrowser$"
     artifacts:
       - UGBrowser.ipa
       - xcodebuild.log
