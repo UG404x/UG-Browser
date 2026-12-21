@@ -76,6 +76,12 @@ workflows:
             exit 1
           fi
           file "$APP/UGBrowser"
+          ls -la "$APP/PlugIns" || true
+          if [ ! -x "$APP/PlugIns/UGShareExtension.appex/UGShareExtension" ]; then
+            echo "ERROR: share extension missing from app bundle"
+            grep -E "error:|BUILD FAILED" xcodebuild.log || true
+            exit 1
+          fi
       - name: Package UGBrowser.ipa
         script: |
           set -euo pipefail
@@ -88,8 +94,10 @@ workflows:
           test -x Payload/UGBrowser.app/UGBrowser
           zip -qry UGBrowser.ipa Payload
           ls -la UGBrowser.ipa
-          unzip -l UGBrowser.ipa
-          unzip -l UGBrowser.ipa | grep -q "Payload/UGBrowser.app/UGBrowser$"
+          unzip -l UGBrowser.ipa > ipa-contents.txt
+          cat ipa-contents.txt
+          grep -q "Payload/UGBrowser.app/UGBrowser$" ipa-contents.txt
+          grep -q "Payload/UGBrowser.app/PlugIns/UGShareExtension.appex/UGShareExtension$" ipa-contents.txt
     artifacts:
       - UGBrowser.ipa
       - xcodebuild.log
