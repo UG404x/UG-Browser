@@ -261,7 +261,6 @@ private struct HomeView: View {
             Text("BOOKMARKS")
                 .font(.caption2.weight(.bold))
                 .foregroundStyle(.white.opacity(0.4))
-                .kerning(1.2)
                 .padding(.horizontal, 20)
 
             ScrollView(.horizontal, showsIndicators: false) {
