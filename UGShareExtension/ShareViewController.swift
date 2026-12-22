@@ -2,7 +2,7 @@ import UIKit
 import UniformTypeIdentifiers
 
 final class ShareViewController: UIViewController {
-    private static let appGroupIdentifier = "group.com.organizationName.UG.shared"
+    private static let appGroupIdentifier = "group.com.ug404.UGBrowser.shared"
     private static let pendingItemsKey = "ug.pendingShares.v1"
 
     private let statusLabel = UILabel()
