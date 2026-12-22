@@ -137,7 +137,24 @@ enum AdBlocker {
 
     // MARK: - Install
 
+    private static let generationLock = NSLock()
+    private static var generations: [ObjectIdentifier: UUID] = [:]
+
     static func install(on controller: WKUserContentController) {
+        setEnabled(true, on: controller)
+    }
+
+    static func setEnabled(_ enabled: Bool, on controller: WKUserContentController) {
+        let key = ObjectIdentifier(controller)
+        let generation = UUID()
+        generationLock.lock()
+        generations[key] = generation
+        generationLock.unlock()
+
+        controller.removeAllUserScripts()
+        controller.removeAllContentRuleLists()
+        guard enabled else { return }
+
         controller.addUserScript(
             WKUserScript(
                 source: scriptSource,
@@ -147,12 +164,19 @@ enum AdBlocker {
         )
 
         let variants = [fullRulesJSON, fallbackRulesJSON, minimalRulesJSON]
-        compile(attempt: 0, variants: variants, on: controller)
+        compile(attempt: 0, variants: variants, generation: generation, on: controller)
+    }
+
+    static func forget(_ controller: WKUserContentController) {
+        generationLock.lock()
+        generations.removeValue(forKey: ObjectIdentifier(controller))
+        generationLock.unlock()
     }
 
     private static func compile(
         attempt: Int,
         variants: [String],
+        generation: UUID,
         on controller: WKUserContentController
     ) {
         guard attempt < variants.count else { return }
@@ -164,10 +188,14 @@ enum AdBlocker {
         ) { list, _ in
             if let list {
                 DispatchQueue.main.async {
+                    generationLock.lock()
+                    let isCurrent = generations[ObjectIdentifier(controller)] == generation
+                    generationLock.unlock()
+                    guard isCurrent else { return }
                     controller.add(list)
                 }
             } else {
-                compile(attempt: attempt + 1, variants: variants, on: controller)
+                compile(attempt: attempt + 1, variants: variants, generation: generation, on: controller)
             }
         }
     }

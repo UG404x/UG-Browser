@@ -57,7 +57,7 @@ final class BrowserViewModel: NSObject, ObservableObject, Identifiable {
         configuration.allowsInlineMediaPlayback = true
         configuration.defaultWebpagePreferences.allowsContentJavaScript = true
         configuration.websiteDataStore = isPrivate ? .nonPersistent() : .default()
-        AdBlocker.install(on: configuration.userContentController)
+        AdBlocker.setEnabled(BrowserStore.shared.isAdBlockerEnabled, on: configuration.userContentController)
 
         webView = WKWebView(frame: .zero, configuration: configuration)
         store = BrowserStore.shared
@@ -70,6 +70,17 @@ final class BrowserViewModel: NSObject, ObservableObject, Identifiable {
         webView.scrollView.backgroundColor = .black
 
         bind()
+    }
+
+    deinit {
+        AdBlocker.forget(webView.configuration.userContentController)
+    }
+
+    func setAdBlockerEnabled(_ enabled: Bool) {
+        AdBlocker.setEnabled(enabled, on: webView.configuration.userContentController)
+        if hasStarted {
+            webView.reload()
+        }
     }
 
     var addressIsSecure: Bool {

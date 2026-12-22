@@ -77,6 +77,7 @@ struct ContentView: View {
                 importSharedItems()
             }
         }
+        .onOpenURL(perform: openExternalURL)
     }
 
     private func importSharedItems() {
@@ -96,6 +97,24 @@ struct ContentView: View {
                 continue
             }
         }
+    }
+
+    private func openExternalURL(_ url: URL) {
+        guard url.isFileURL else {
+            let tab = tabs.newTab(isPrivate: false)
+            tab.load(url.absoluteString)
+            return
+        }
+
+        let accessGranted = url.startAccessingSecurityScopedResource()
+        defer {
+            if accessGranted {
+                url.stopAccessingSecurityScopedResource()
+            }
+        }
+        guard let importedURL = SharedContentStore.copyToDocuments(from: url) else { return }
+        let tab = tabs.newTab(isPrivate: false)
+        tab.load(fileURL: importedURL)
     }
 
     private var background: some View {
@@ -426,6 +445,15 @@ private struct ControlBar: View {
                             ? "Downloads (\(browser.activeDownloadCount) active)"
                             : "Downloads",
                         systemImage: "arrow.down.circle"
+                    )
+                }
+
+                Button {
+                    tabs.setAdBlockerEnabled(!store.isAdBlockerEnabled)
+                } label: {
+                    Label(
+                        "Ad Blocker: \(store.isAdBlockerEnabled ? "On" : "Off")",
+                        systemImage: store.isAdBlockerEnabled ? "checkmark.shield.fill" : "shield.slash"
                     )
                 }
 

@@ -24,15 +24,24 @@ final class BrowserStore: ObservableObject {
 
     @Published private(set) var bookmarks: [Bookmark] = []
     @Published private(set) var history: [HistoryEntry] = []
+    @Published private(set) var isAdBlockerEnabled = true
 
     private let defaults: UserDefaults
     private let bookmarksKey = "ug.bookmarks.v1"
     private let historyKey = "ug.history.v1"
+    private let adBlockerKey = "ug.adBlocker.enabled.v1"
     private let historyLimit = 400
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        isAdBlockerEnabled = defaults.object(forKey: adBlockerKey) as? Bool ?? true
         load()
+    }
+
+    func setAdBlockerEnabled(_ enabled: Bool) {
+        guard isAdBlockerEnabled != enabled else { return }
+        isAdBlockerEnabled = enabled
+        defaults.set(enabled, forKey: adBlockerKey)
     }
 
     // MARK: - Bookmarks

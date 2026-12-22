@@ -48,6 +48,11 @@ final class BrowserTabManager: ObservableObject {
         }
     }
 
+    func setAdBlockerEnabled(_ enabled: Bool) {
+        BrowserStore.shared.setAdBlockerEnabled(enabled)
+        tabs.forEach { $0.setAdBlockerEnabled(enabled) }
+    }
+
     @discardableResult
     func newTab(isPrivate: Bool? = nil, request: URLRequest? = nil) -> BrowserViewModel {
         let privateTab = isPrivate ?? isPrivateMode
