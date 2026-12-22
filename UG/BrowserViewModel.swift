@@ -55,6 +55,8 @@ final class BrowserViewModel: NSObject, ObservableObject, Identifiable {
         self.isPrivate = isPrivate
         let configuration = WKWebViewConfiguration()
         configuration.allowsInlineMediaPlayback = true
+        configuration.mediaTypesRequiringUserActionForPlayback = .all
+        configuration.suppressesIncrementalRendering = false
         configuration.defaultWebpagePreferences.allowsContentJavaScript = true
         configuration.websiteDataStore = isPrivate ? .nonPersistent() : .default()
         AdBlocker.setEnabled(BrowserStore.shared.isAdBlockerEnabled, on: configuration.userContentController)
@@ -130,6 +132,14 @@ final class BrowserViewModel: NSObject, ObservableObject, Identifiable {
         } else if !addressText.isEmpty {
             load(addressText)
         }
+    }
+
+    /// Switching away from a tab pauses its video/audio at once.
+    /// The page stays loaded so switching back is instant.
+    func pauseMedia() {
+        webView.evaluateJavaScript(
+            "document.querySelectorAll('video,audio').forEach(function(m){try{m.pause();}catch(e){}});"
+        )
     }
 
     /// Closing a tab must kill its video/audio for good.

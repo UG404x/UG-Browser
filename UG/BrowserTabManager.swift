@@ -32,6 +32,7 @@ final class BrowserTabManager: ObservableObject {
 
     func select(_ tab: BrowserViewModel) {
         guard tabs.contains(where: { $0.id == tab.id }) else { return }
+        tabs.filter { $0.id != tab.id }.forEach { $0.pauseMedia() }
         activeTabID = tab.id
         isPrivateMode = tab.isPrivate
     }
@@ -56,6 +57,7 @@ final class BrowserTabManager: ObservableObject {
     @discardableResult
     func newTab(isPrivate: Bool? = nil, request: URLRequest? = nil) -> BrowserViewModel {
         let privateTab = isPrivate ?? isPrivateMode
+        tabs.forEach { $0.pauseMedia() }
         let tab = makeTab(isPrivate: privateTab)
         tabs.append(tab)
         activeTabID = tab.id

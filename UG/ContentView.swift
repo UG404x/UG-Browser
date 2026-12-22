@@ -28,13 +28,8 @@ struct ContentView: View {
 
             VStack(spacing: 0) {
                 ZStack {
-                    ForEach(tabs.tabs) { tab in
-                        BrowserSurface(browser: tab, tabs: tabs, store: store, addressFocused: $addressFocused)
-                            .opacity(tab.id == tabs.activeTabID ? 1 : 0)
-                            .allowsHitTesting(tab.id == tabs.activeTabID)
-                            .accessibilityHidden(tab.id != tabs.activeTabID)
-                            .zIndex(tab.id == tabs.activeTabID ? 1 : 0)
-                    }
+                    BrowserSurface(browser: browser, tabs: tabs, store: store, addressFocused: $addressFocused)
+                        .id(browser.id)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .overlay(alignment: .top) { progressBar }
@@ -52,7 +47,6 @@ struct ContentView: View {
             }
         }
         .preferredColorScheme(.dark)
-        .animation(.easeInOut(duration: 0.22), value: tabs.activeTabID)
         .sheet(isPresented: $showBookmarks) {
             BookmarksView(store: store) { bookmark in
                 showBookmarks = false
