@@ -1,0 +1,59 @@
+workflows:
+  ug-browser:
+    name: UG Browser unsigned IPA
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      xcode: latest
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: "*"
+          include: true
+          source: true
+    scripts:
+      - name: Show Xcode version
+        script: |
+          xcodebuild -version
+          sw_vers
+          ls UG.xcodeproj UG/rules.json
+      - name: Build unsigned Release for iphoneos
+        script: |
+          set -euo pipefail
+          rm -rf DerivedData
+          xcodebuild -project UG.xcodeproj -scheme UG \
+            -configuration Release -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath DerivedData \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build 2>&1 | tee xcodebuild.log
+          grep -q "BUILD SUCCEEDED" xcodebuild.log
+          APP="DerivedData/Build/Products/Release-iphoneos/UG.app"
+          ls -la "$APP"
+          test -x "$APP/UG"
+          test -f "$APP/rules.json"
+          test -x "$APP/PlugIns/UGShareExtension.appex/UGShareExtension"
+      - name: Package UGBrowser.ipa
+        script: |
+          set -euo pipefail
+          APP="DerivedData/Build/Products/Release-iphoneos/UG.app"
+          rm -rf Payload UGBrowser.ipa
+          mkdir -p Payload
+          cp -R "$APP" Payload/UGBrowser.app
+          zip -qry UGBrowser.ipa Payload
+          ls -la UGBrowser.ipa
+          unzip -l UGBrowser.ipa > ipa-contents.txt
+          grep -q "Payload/UGBrowser.app/UG$" ipa-contents.txt
+          grep -q "Payload/UGBrowser.app/rules.json$" ipa-contents.txt
+          grep -q "Payload/UGBrowser.app/PlugIns/UGShareExtension.appex/UGShareExtension$" ipa-contents.txt
+    artifacts:
+      - UGBrowser.ipa
+      - xcodebuild.log
+    publishing:
+      email:
+        recipients:
+          - jahid.2025usa@gmail.com
+        notify:
+          success: true
+          failure: true
