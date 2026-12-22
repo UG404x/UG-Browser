@@ -11,12 +11,16 @@ extension Color {
 }
 
 struct ContentView: View {
-    @StateObject private var browser = BrowserViewModel()
+    @StateObject private var tabs = BrowserTabManager()
     @StateObject private var store = BrowserStore.shared
+    @Environment(\.scenePhase) private var scenePhase
     @FocusState private var addressFocused: Bool
     @State private var showBookmarks = false
     @State private var showHistory = false
     @State private var showDownloads = false
+    @State private var showTabs = false
+
+    private var browser: BrowserViewModel { tabs.activeBrowser }
 
     var body: some View {
         ZStack {
@@ -24,12 +28,12 @@ struct ContentView: View {
 
             VStack(spacing: 0) {
                 ZStack {
-                    if browser.hasStarted {
-                        WebView(webView: browser.webView)
-                            .transition(.opacity)
-                    } else {
-                        HomeView(browser: browser, store: store, addressFocused: $addressFocused)
-                            .transition(.opacity)
+                    ForEach(tabs.tabs) { tab in
+                        BrowserSurface(browser: tab, tabs: tabs, store: store, addressFocused: $addressFocused)
+                            .opacity(tab.id == tabs.activeTabID ? 1 : 0)
+                            .allowsHitTesting(tab.id == tabs.activeTabID)
+                            .accessibilityHidden(tab.id != tabs.activeTabID)
+                            .zIndex(tab.id == tabs.activeTabID ? 1 : 0)
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -37,16 +41,18 @@ struct ContentView: View {
 
                 ControlBar(
                     browser: browser,
+                    tabs: tabs,
                     store: store,
                     addressFocused: $addressFocused,
                     showBookmarks: $showBookmarks,
                     showHistory: $showHistory,
-                    showDownloads: $showDownloads
+                    showDownloads: $showDownloads,
+                    showTabs: $showTabs
                 )
             }
         }
         .preferredColorScheme(.dark)
-        .animation(.easeInOut(duration: 0.22), value: browser.hasStarted)
+        .animation(.easeInOut(duration: 0.22), value: tabs.activeTabID)
         .sheet(isPresented: $showBookmarks) {
             BookmarksView(store: store) { bookmark in
                 showBookmarks = false
@@ -61,6 +67,34 @@ struct ContentView: View {
         }
         .sheet(isPresented: $showDownloads) {
             DownloadsView(browser: browser)
+        }
+        .sheet(isPresented: $showTabs) {
+            TabSwitcherView(manager: tabs)
+        }
+        .onAppear(perform: importSharedItems)
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active {
+                importSharedItems()
+            }
+        }
+    }
+
+    private func importSharedItems() {
+        for item in SharedContentStore.takePendingItems() {
+            guard let kind = item["kind"], let value = item["value"] else { continue }
+            let tab: BrowserViewModel
+            switch kind {
+            case "file":
+                let fileURL = URL(fileURLWithPath: value)
+                guard FileManager.default.fileExists(atPath: fileURL.path) else { continue }
+                tab = tabs.newTab(isPrivate: false)
+                tab.load(fileURL: fileURL)
+            case "url", "text":
+                tab = tabs.newTab(isPrivate: false)
+                tab.load(value)
+            default:
+                continue
+            }
         }
     }
 
@@ -98,6 +132,29 @@ struct ContentView: View {
     }
 }
 
+// MARK: - Browser surface
+
+private struct BrowserSurface: View {
+    @ObservedObject var browser: BrowserViewModel
+    @ObservedObject var tabs: BrowserTabManager
+    @ObservedObject var store: BrowserStore
+    var addressFocused: FocusState<Bool>.Binding
+
+    var body: some View {
+        Group {
+            if browser.hasStarted {
+                WebView(webView: browser.webView)
+                    .transition(.opacity)
+            } else {
+                HomeView(browser: browser, tabs: tabs, store: store, addressFocused: addressFocused)
+                    .transition(.opacity)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .animation(.easeInOut(duration: 0.22), value: browser.hasStarted)
+    }
+}
+
 // MARK: - Home
 
 private struct Shortcut: Identifiable {
@@ -109,11 +166,12 @@ private struct Shortcut: Identifiable {
 
 private struct HomeView: View {
     let browser: BrowserViewModel
+    @ObservedObject var tabs: BrowserTabManager
     @ObservedObject var store: BrowserStore
     var addressFocused: FocusState<Bool>.Binding
 
     private let shortcuts: [Shortcut] = [
-        Shortcut(name: "Google", symbol: "magnifyingglass", url: "https://www.google.com"),
+        Shortcut(name: "DuckDuckGo", symbol: "magnifyingglass", url: "https://duckduckgo.com"),
         Shortcut(name: "YouTube", symbol: "play.rectangle.fill", url: "https://www.youtube.com"),
         Shortcut(name: "GitHub", symbol: "chevron.left.forwardslash.chevron.right", url: "https://github.com"),
         Shortcut(name: "Reddit", symbol: "bubble.left.and.bubble.right.fill", url: "https://www.reddit.com"),
@@ -143,6 +201,30 @@ private struct HomeView: View {
                         Text("Browse anything.")
                             .font(.callout.weight(.medium))
                             .foregroundStyle(.white.opacity(0.5))
+
+                        Button {
+                            tabs.setPrivateMode(!browser.isPrivate)
+                        } label: {
+                            HStack(spacing: 8) {
+                                Image(systemName: browser.isPrivate ? "eye.slash.fill" : "eye")
+                                Text(browser.isPrivate ? "Private Browsing" : "Switch to Private")
+                                Image(systemName: "arrow.left.arrow.right")
+                                    .font(.system(size: 10, weight: .bold))
+                            }
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(browser.isPrivate ? Color.ugRed : .white.opacity(0.78))
+                            .padding(.horizontal, 14)
+                            .frame(height: 36)
+                            .background(.ultraThinMaterial, in: Capsule())
+                            .overlay(
+                                Capsule().stroke(
+                                    browser.isPrivate ? Color.ugRed.opacity(0.5) : Color.white.opacity(0.12),
+                                    lineWidth: 1
+                                )
+                            )
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(browser.isPrivate ? "Switch to regular browsing" : "Switch to private browsing")
                     }
 
                     Spacer(minLength: 30)
@@ -253,68 +335,50 @@ private struct HomeView: View {
 
 private struct ControlBar: View {
     @ObservedObject var browser: BrowserViewModel
+    @ObservedObject var tabs: BrowserTabManager
     @ObservedObject var store: BrowserStore
     var addressFocused: FocusState<Bool>.Binding
     @Binding var showBookmarks: Bool
     @Binding var showHistory: Bool
     @Binding var showDownloads: Bool
+    @Binding var showTabs: Bool
 
     private var isFocused: Bool { addressFocused.wrappedValue }
 
+    private var addressBinding: Binding<String> {
+        Binding(
+            get: { browser.isPrivate && !isFocused ? "" : browser.addressText },
+            set: { browser.addressText = $0 }
+        )
+    }
+
     var body: some View {
-        VStack(spacing: 10) {
-            addressField
-                .padding(.horizontal, 14)
-
-            HStack(spacing: 0) {
-                toolButton("chevron.left", disabled: !browser.canGoBack) {
-                    addressFocused.wrappedValue = false
-                    browser.goBack()
-                }
-                Spacer(minLength: 0)
-
-                toolButton("chevron.right", disabled: !browser.canGoForward) {
-                    addressFocused.wrappedValue = false
-                    browser.goForward()
-                }
-                Spacer(minLength: 0)
-
-                toolButton("house.fill", accent: true) {
-                    addressFocused.wrappedValue = false
-                    browser.goHome()
-                }
-                Spacer(minLength: 0)
-
-                toolButton("bookmark") {
-                    addressFocused.wrappedValue = false
-                    showBookmarks = true
-                }
-                Spacer(minLength: 0)
-
-                toolButton("clock.arrow.circlepath") {
-                    addressFocused.wrappedValue = false
-                    showHistory = true
-                }
-                Spacer(minLength: 0)
-
-                toolButton("arrow.down.circle", badge: browser.activeDownloadCount) {
-                    addressFocused.wrappedValue = false
-                    showDownloads = true
-                }
+        HStack(spacing: 10) {
+            toolButton("chevron.left", disabled: !browser.canGoBack) {
+                addressFocused.wrappedValue = false
+                browser.goBack()
             }
-            .padding(.horizontal, 22)
+
+            addressField
+                .frame(maxWidth: .infinity)
+
+            toolButton("square.on.square") {
+                addressFocused.wrappedValue = false
+                showTabs = true
+            }
         }
+        .padding(.horizontal, 16)
         .padding(.top, 8)
         .padding(.bottom, 4)
     }
 
     private var addressField: some View {
-        HStack(spacing: 8) {
-            Image(systemName: browser.addressIsSecure ? "lock.fill" : "magnifyingglass")
-                .font(.system(size: 12, weight: .bold))
-                .foregroundStyle(Color.ugRed)
+        HStack(spacing: 9) {
+            Image(systemName: browser.isPrivate ? "eye.slash.fill" : (browser.addressIsSecure ? "lock.fill" : "magnifyingglass"))
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(browser.isPrivate ? Color.ugRed : Color.white.opacity(0.82))
 
-            TextField("Search or type website", text: $browser.addressText)
+            TextField(browser.isPrivate ? "Private Browsing" : "Search or enter website", text: addressBinding)
                 .font(.system(size: 15, weight: .medium))
                 .foregroundStyle(.white)
                 .tint(Color.ugRed)
@@ -328,39 +392,80 @@ private struct ControlBar: View {
                     browser.load(browser.addressText)
                 }
 
-            Button {
-                browser.toggleBookmarkForCurrentPage()
-            } label: {
-                Image(systemName: browser.isCurrentBookmarked ? "bookmark.fill" : "bookmark")
-                    .font(.system(size: 14, weight: .bold))
-                    .foregroundStyle(
-                        browser.isCurrentBookmarked
-                            ? Color.ugRed
-                            : Color.white.opacity(browser.canBookmarkCurrent ? 0.85 : 0.25)
+            Menu {
+                Button {
+                    browser.toggleBookmarkForCurrentPage()
+                } label: {
+                    Label(
+                        browser.isCurrentBookmarked ? "Remove Bookmark" : "Add Bookmark",
+                        systemImage: browser.isCurrentBookmarked ? "bookmark.fill" : "bookmark"
                     )
-                    .frame(width: 26, height: 26)
-            }
-            .buttonStyle(.plain)
-            .disabled(!browser.canBookmarkCurrent)
-            .accessibilityLabel(browser.isCurrentBookmarked ? "Remove bookmark" : "Add bookmark")
+                }
+                .disabled(!browser.canBookmarkCurrent)
 
-            Button {
-                if browser.isLoading {
-                    browser.stop()
-                } else {
-                    browser.reload()
+                Button {
+                    addressFocused.wrappedValue = false
+                    showBookmarks = true
+                } label: {
+                    Label("Bookmarks", systemImage: "bookmark")
+                }
+
+                Button {
+                    addressFocused.wrappedValue = false
+                    showHistory = true
+                } label: {
+                    Label("History", systemImage: "clock.arrow.circlepath")
+                }
+
+                Button {
+                    addressFocused.wrappedValue = false
+                    showDownloads = true
+                } label: {
+                    Label(
+                        browser.activeDownloadCount > 0
+                            ? "Downloads (\(browser.activeDownloadCount) active)"
+                            : "Downloads",
+                        systemImage: "arrow.down.circle"
+                    )
+                }
+
+                Divider()
+
+                Button {
+                    addressFocused.wrappedValue = false
+                    browser.goForward()
+                } label: {
+                    Label("Go Forward", systemImage: "chevron.right")
+                }
+                .disabled(!browser.canGoForward)
+
+                Button {
+                    if browser.isLoading {
+                        browser.stop()
+                    } else {
+                        browser.reload()
+                    }
+                } label: {
+                    Label(browser.isLoading ? "Stop Loading" : "Reload Page", systemImage: browser.isLoading ? "xmark" : "arrow.clockwise")
+                }
+
+                Button {
+                    addressFocused.wrappedValue = false
+                    browser.goHome()
+                } label: {
+                    Label("Start Page", systemImage: "house")
                 }
             } label: {
-                Image(systemName: browser.isLoading ? "xmark" : "arrow.clockwise")
-                    .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(.white.opacity(0.8))
-                    .frame(width: 26, height: 26)
+                Image(systemName: "ellipsis")
+                    .font(.system(size: 17, weight: .bold))
+                    .foregroundStyle(.white.opacity(0.82))
+                    .frame(width: 28, height: 30)
+                    .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(browser.isLoading ? "Stop" : "Reload")
+            .accessibilityLabel("Browser options")
         }
-        .padding(.horizontal, 14)
-        .frame(height: 46)
+        .padding(.horizontal, 17)
+        .frame(height: 48)
         .background(.ultraThinMaterial, in: Capsule())
         .overlay(
             Capsule()
@@ -376,40 +481,18 @@ private struct ControlBar: View {
     private func toolButton(
         _ symbol: String,
         disabled: Bool = false,
-        accent: Bool = false,
-        badge: Int = 0,
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .font(.system(size: 15, weight: .bold))
-                .foregroundStyle(iconColor(disabled: disabled, accent: accent))
-                .frame(width: 42, height: 42)
+                .font(.system(size: 17, weight: .semibold))
+                .foregroundStyle(disabled ? Color.white.opacity(0.25) : .white)
+                .frame(width: 44, height: 44)
                 .background(.ultraThinMaterial, in: Circle())
-                .overlay(
-                    Circle()
-                        .stroke(
-                            accent ? Color.ugRed.opacity(0.35) : Color.white.opacity(0.12),
-                            lineWidth: 1
-                        )
-                )
-                .overlay(alignment: .topTrailing) {
-                    if badge > 0 {
-                        Circle()
-                            .fill(Color.ugRed)
-                            .frame(width: 9, height: 9)
-                            .overlay(Circle().stroke(Color.black.opacity(0.6), lineWidth: 1))
-                            .offset(x: 1, y: -1)
-                    }
-                }
+                .overlay(Circle().stroke(Color.white.opacity(0.12), lineWidth: 1))
         }
         .buttonStyle(.plain)
         .disabled(disabled)
-    }
-
-    private func iconColor(disabled: Bool, accent: Bool) -> Color {
-        if disabled { return Color.white.opacity(0.25) }
-        return accent ? Color.ugRed : Color.white
     }
 }
 

@@ -471,3 +471,284 @@ struct DownloadsView: View {
         return ByteCountFormatter.string(fromByteCount: size, countStyle: .file)
     }
 }
+
+
+
+// MARK: - Tabs
+
+struct TabSwitcherView: View {
+    @ObservedObject var manager: BrowserTabManager
+    @Environment(\.dismiss) private var dismiss
+    @FocusState private var searchFocused: Bool
+    @State private var searchText = ""
+
+    private let columns = [
+        GridItem(.flexible(), spacing: 14),
+        GridItem(.flexible(), spacing: 14)
+    ]
+
+    private var filteredTabs: [BrowserViewModel] {
+        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !query.isEmpty else { return manager.visibleTabs }
+        return manager.visibleTabs.filter {
+            $0.pageTitle.localizedCaseInsensitiveContains(query)
+                || $0.addressText.localizedCaseInsensitiveContains(query)
+                || (manager.isPrivateMode && "private tab".localizedCaseInsensitiveContains(query))
+        }
+    }
+
+    var body: some View {
+        ZStack {
+            SheetBackdrop()
+
+            VStack(spacing: 18) {
+                HStack(spacing: 12) {
+                    Button {
+                        searchFocused.toggle()
+                        if !searchFocused { searchText = "" }
+                    } label: {
+                        Image(systemName: searchFocused ? "xmark" : "magnifyingglass")
+                            .font(.system(size: 17, weight: .semibold))
+                            .foregroundStyle(.white)
+                            .frame(width: 42, height: 42)
+                            .background(.ultraThinMaterial, in: Circle())
+                            .overlay(Circle().stroke(Color.white.opacity(0.12), lineWidth: 1))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(searchFocused ? "Close tab search" : "Search tabs")
+
+                    if searchFocused {
+                        TextField("Search tabs", text: $searchText)
+                            .font(.system(size: 16, weight: .medium))
+                            .foregroundStyle(.white)
+                            .tint(Color.ugRed)
+                            .autocorrectionDisabled()
+                            .textInputAutocapitalization(.never)
+                            .focused($searchFocused)
+                    } else {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(manager.isPrivateMode ? "Private" : "Tabs")
+                                .font(.headline.weight(.bold))
+                                .foregroundStyle(.white)
+                            Text("\(manager.visibleTabs.count) open")
+                                .font(.caption)
+                                .foregroundStyle(.white.opacity(0.5))
+                        }
+                    }
+
+                    Spacer(minLength: 0)
+
+                    Menu {
+                        Button {
+                            _ = manager.newTab()
+                            dismiss()
+                        } label: {
+                            Label("New Tab", systemImage: "plus")
+                        }
+
+                        Button(role: .destructive) {
+                            manager.closeAllTabs()
+                        } label: {
+                            Label("Close All Tabs", systemImage: "xmark.circle")
+                        }
+                    } label: {
+                        Image(systemName: "ellipsis")
+                            .font(.system(size: 17, weight: .bold))
+                            .foregroundStyle(.white)
+                            .frame(width: 42, height: 42)
+                            .background(.ultraThinMaterial, in: Circle())
+                            .overlay(Circle().stroke(Color.white.opacity(0.12), lineWidth: 1))
+                    }
+                    .accessibilityLabel("Tab options")
+                }
+                .padding(.top, 22)
+                .padding(.horizontal, 20)
+
+                if filteredTabs.isEmpty {
+                    EmptyStateView(
+                        icon: searchText.isEmpty ? "square.on.square" : "magnifyingglass",
+                        title: searchText.isEmpty ? "No tabs" : "No matching tabs",
+                        subtitle: searchText.isEmpty ? "Open a new tab to start browsing." : "Try a different search."
+                    )
+                } else {
+                    ScrollView(showsIndicators: false) {
+                        LazyVGrid(columns: columns, spacing: 14) {
+                            ForEach(filteredTabs) { tab in
+                                tabCard(tab)
+                            }
+                        }
+                        .padding(.horizontal, 16)
+                        .padding(.bottom, 24)
+                    }
+                }
+            }
+        }
+        .preferredColorScheme(.dark)
+        .presentationBackground(Color.black)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            HStack(spacing: 0) {
+                Button {
+                    _ = manager.newTab()
+                    dismiss()
+                } label: {
+                    Image(systemName: "plus")
+                        .font(.system(size: 22, weight: .medium))
+                        .foregroundStyle(.white)
+                        .frame(width: 58, height: 58)
+                        .background(.ultraThinMaterial, in: Circle())
+                        .overlay(Circle().stroke(Color.white.opacity(0.12), lineWidth: 1))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("New tab")
+
+                Spacer(minLength: 8)
+
+                HStack(spacing: 2) {
+                    modeButton(title: "Private", isSelected: manager.isPrivateMode) {
+                        manager.setPrivateMode(true)
+                    }
+                    modeButton(title: "\(manager.regularTabCount) Tabs", isSelected: !manager.isPrivateMode) {
+                        manager.setPrivateMode(false)
+                    }
+                }
+                .padding(4)
+                .background(.ultraThinMaterial, in: Capsule())
+                .overlay(Capsule().stroke(Color.white.opacity(0.1), lineWidth: 1))
+
+                Spacer(minLength: 8)
+
+                Button {
+                    dismiss()
+                } label: {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 20, weight: .bold))
+                        .foregroundStyle(.white)
+                        .frame(width: 58, height: 58)
+                        .background(Color.blue, in: Circle())
+                        .shadow(color: Color.blue.opacity(0.35), radius: 12, y: 4)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Done, return to browser")
+            }
+            .padding(.horizontal, 22)
+            .padding(.top, 10)
+            .padding(.bottom, 12)
+            .background(.ultraThinMaterial)
+        }
+    }
+
+    private func modeButton(title: String, isSelected: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(isSelected ? .white : .white.opacity(0.56))
+                .padding(.horizontal, 15)
+                .frame(height: 42)
+                .background {
+                    if isSelected {
+                        Capsule().fill(manager.isPrivateMode ? Color.ugRed.opacity(0.82) : Color.white.opacity(0.14))
+                    }
+                }
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func tabCard(_ tab: BrowserViewModel) -> some View {
+        let isActive = tab.id == manager.activeTabID
+        let pageURL = URL(string: tab.addressText)
+        let host = tab.isPrivate ? "Private Tab" : (pageURL?.host ?? "Start Page")
+        let title = tab.isPrivate ? "Private Browsing" : (tab.pageTitle.isEmpty ? host : tab.pageTitle)
+        let faviconURL: URL? = {
+            guard !tab.isPrivate,
+                  let pageURL,
+                  let scheme = pageURL.scheme,
+                  let host = pageURL.host,
+                  scheme == "https" || scheme == "http" else { return nil }
+            var components = URLComponents()
+            components.scheme = scheme
+            components.host = host
+            components.path = "/favicon.ico"
+            return components.url
+        }()
+
+        return ZStack(alignment: .topTrailing) {
+            Button {
+                manager.select(tab)
+                dismiss()
+            } label: {
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack(spacing: 7) {
+                        AsyncImage(url: faviconURL) { image in
+                            image
+                                .resizable()
+                                .scaledToFit()
+                                .padding(2)
+                        } placeholder: {
+                            Image(systemName: tab.isPrivate ? "eye.slash.fill" : (tab.addressIsSecure ? "lock.fill" : "globe"))
+                                .resizable()
+                                .scaledToFit()
+                                .padding(3)
+                                .foregroundStyle(Color.ugRed)
+                        }
+                        .frame(width: 16, height: 16)
+                        .background(Color.white.opacity(0.08), in: Circle())
+                        .clipShape(Circle())
+                        Text(host)
+                            .font(.system(size: 10, weight: .medium))
+                            .foregroundStyle(.white.opacity(0.55))
+                            .lineLimit(1)
+                        Spacer(minLength: 20)
+                    }
+                    .padding(.horizontal, 11)
+                    .frame(height: 31)
+                    .background(Color.white.opacity(0.035))
+
+                    Spacer(minLength: 0)
+
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(title)
+                            .font(.subheadline.weight(.bold))
+                            .foregroundStyle(.white)
+                            .lineLimit(2)
+                        Text(tab.isPrivate ? "Private tab · browsing data cleared when closed" : (tab.addressText.isEmpty ? "Search or enter a website" : tab.addressText))
+                            .font(.caption2)
+                            .foregroundStyle(.white.opacity(0.45))
+                            .lineLimit(2)
+                    }
+                    .padding(12)
+
+                    Spacer(minLength: 0)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(height: 188)
+                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 22, style: .continuous)
+                        .stroke(
+                            isActive || tab.isPrivate ? Color.ugRed.opacity(isActive ? 0.8 : 0.38) : Color.white.opacity(0.1),
+                            lineWidth: isActive ? 1.5 : 1
+                        )
+                )
+                .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Open tab: \(title)")
+
+            Button {
+                withAnimation(.easeOut(duration: 0.2)) {
+                    manager.closeTab(tab)
+                }
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.system(size: 10, weight: .heavy))
+                    .foregroundStyle(.white)
+                    .frame(width: 25, height: 25)
+                    .background(Color.black.opacity(0.72), in: Circle())
+                    .overlay(Circle().stroke(Color.white.opacity(0.18), lineWidth: 1))
+            }
+            .buttonStyle(.plain)
+            .padding(7)
+            .accessibilityLabel("Close tab: \(title)")
+        }
+    }
+}

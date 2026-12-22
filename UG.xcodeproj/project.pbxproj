@@ -6,6 +6,11 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		526ACC56F6BC9364FB8481DD /* UGShareExtension.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = E1F0D071A4D5FD3A8C7BC952 /* UGShareExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		A5E712ECBAB5E5E4E6B7F6F9 /* ShareViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = E08CE41FFB5DA22EB2FAEB7C /* ShareViewController.swift */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXContainerItemProxy section */
 		0A0000000000000000000021 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -21,16 +26,42 @@
 			remoteGlobalIDString = 0A0000000000000000000006;
 			remoteInfo = UG;
 		};
+		3E00A023FFCF07E941E556DF /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 0A0000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = FB6E794D92D00C49EF2277AB;
+			remoteInfo = UGShareExtension;
+		};
 /* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		086E8D97C11FDCD161487412 /* Embed App Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				526ACC56F6BC9364FB8481DD /* UGShareExtension.appex in Embed App Extensions */,
+			);
+			name = "Embed App Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		0A0000000000000000000003 /* UG.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = UG.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		0A0000000000000000000023 /* UGTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = UGTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		0A0000000000000000000033 /* UGUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = UGUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		0F2E863DC277046E5593C78E /* Info.plist */ = {isa = PBXFileReference; explicitFileType = text.plist; lastKnownFileType = text.plist.xml; name = Info.plist; path = Info.plist; sourceTree = "<group>"; };
+		5195B2AE6500276EB0E7C9C2 /* UGShareExtension.entitlements */ = {isa = PBXFileReference; explicitFileType = text.plist.entitlements; lastKnownFileType = text.plist.entitlements; name = UGShareExtension.entitlements; path = UGShareExtension.entitlements; sourceTree = "<group>"; };
+		519CFAD9FE960D53303057B4 /* UG.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; name = UG.entitlements; path = UG/UG.entitlements; sourceTree = "<group>"; };
+		E08CE41FFB5DA22EB2FAEB7C /* ShareViewController.swift */ = {isa = PBXFileReference; explicitFileType = sourcecode.swift; lastKnownFileType = sourcecode.swift; name = ShareViewController.swift; path = ShareViewController.swift; sourceTree = "<group>"; };
+		E1F0D071A4D5FD3A8C7BC952 /* UGShareExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; name = UGShareExtension.appex; path = UGShareExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
-		0A0000000000000000000011 /* Exceptions for "UG" folder in "UG" target */ = {
+		0A0000000000000000000011 /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Info.plist,
@@ -43,7 +74,7 @@
 		0A0000000000000000000005 /* UG */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
-				0A0000000000000000000011 /* Exceptions for "UG" folder in "UG" target */,
+				0A0000000000000000000011 /* PBXFileSystemSynchronizedBuildFileExceptionSet */,
 			);
 			path = UG;
 			sourceTree = "<group>";
@@ -82,6 +113,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		0A6DFC4F229A58AD016A3C00 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -92,6 +130,8 @@
 				0A0000000000000000000025 /* UGTests */,
 				0A0000000000000000000035 /* UGUITests */,
 				0A0000000000000000000004 /* Products */,
+				60214BC731C5A8EB16D00928 /* UGShareExtension */,
+				519CFAD9FE960D53303057B4 /* UG.entitlements */,
 			);
 			sourceTree = "<group>";
 		};
@@ -101,8 +141,20 @@
 				0A0000000000000000000003 /* UG.app */,
 				0A0000000000000000000023 /* UGTests.xctest */,
 				0A0000000000000000000033 /* UGUITests.xctest */,
+				E1F0D071A4D5FD3A8C7BC952 /* UGShareExtension.appex */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		60214BC731C5A8EB16D00928 /* UGShareExtension */ = {
+			isa = PBXGroup;
+			children = (
+				E08CE41FFB5DA22EB2FAEB7C /* ShareViewController.swift */,
+				0F2E863DC277046E5593C78E /* Info.plist */,
+				5195B2AE6500276EB0E7C9C2 /* UGShareExtension.entitlements */,
+			);
+			name = UGShareExtension;
+			path = UGShareExtension;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -115,10 +167,12 @@
 				0A0000000000000000000007 /* Sources */,
 				0A0000000000000000000008 /* Frameworks */,
 				0A0000000000000000000009 /* Resources */,
+				086E8D97C11FDCD161487412 /* Embed App Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				E3584AD3463978EF047F3818 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				0A0000000000000000000005 /* UG */,
@@ -176,6 +230,25 @@
 			productReference = 0A0000000000000000000033 /* UGUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
+		FB6E794D92D00C49EF2277AB /* UGShareExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 87BCF605221EA1926637B41D /* Build configuration list for PBXNativeTarget "UGShareExtension" */;
+			buildPhases = (
+				D52D9D4AA5901D77590330C5 /* Sources */,
+				0A6DFC4F229A58AD016A3C00 /* Frameworks */,
+				E9B314B8311FFAEE3A797A1F /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = UGShareExtension;
+			packageProductDependencies = (
+			);
+			productName = UGShareExtension;
+			productReference = E1F0D071A4D5FD3A8C7BC952 /* UGShareExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -216,6 +289,7 @@
 				0A0000000000000000000006 /* UG */,
 				0A0000000000000000000026 /* UGTests */,
 				0A0000000000000000000036 /* UGUITests */,
+				FB6E794D92D00C49EF2277AB /* UGShareExtension */,
 			);
 		};
 /* End PBXProject section */
@@ -236,6 +310,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		0A0000000000000000000039 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E9B314B8311FFAEE3A797A1F /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -266,6 +347,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		D52D9D4AA5901D77590330C5 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A5E712ECBAB5E5E4E6B7F6F9 /* ShareViewController.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -279,9 +368,45 @@
 			target = 0A0000000000000000000006 /* UG */;
 			targetProxy = 0A0000000000000000000031 /* PBXContainerItemProxy */;
 		};
+		E3584AD3463978EF047F3818 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = UGShareExtension;
+			target = FB6E794D92D00C49EF2277AB /* UGShareExtension */;
+			targetProxy = 3E00A023FFCF07E941E556DF /* PBXContainerItemProxy */;
+		};
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
+		0317895F4157F18AFAA2F14F /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = UGShareExtension/UGShareExtension.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_LANGUAGE = en;
+				EXECUTABLE_NAME = "$(PRODUCT_NAME)";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = UGShareExtension/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.organizationName.UG.ugshareextension;
+				PRODUCT_BUNDLE_PACKAGE_TYPE = "XPC!";
+				PRODUCT_MODULE_NAME = UGShareExtension;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
 		0A000000000000000000000B /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -406,6 +531,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = UG/UG.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;
@@ -439,6 +565,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = UG/UG.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;
@@ -537,6 +664,36 @@
 			};
 			name = Release;
 		};
+		E80515834DD167E69DD49176 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = UGShareExtension/UGShareExtension.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_LANGUAGE = en;
+				EXECUTABLE_NAME = "$(PRODUCT_NAME)";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = UGShareExtension/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.organizationName.UG.ugshareextension;
+				PRODUCT_BUNDLE_PACKAGE_TYPE = "XPC!";
+				PRODUCT_MODULE_NAME = UGShareExtension;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -572,6 +729,15 @@
 			buildConfigurations = (
 				0A000000000000000000003F /* Debug */,
 				0A0000000000000000000040 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		87BCF605221EA1926637B41D /* Build configuration list for PBXNativeTarget "UGShareExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				0317895F4157F18AFAA2F14F /* Debug */,
+				E80515834DD167E69DD49176 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

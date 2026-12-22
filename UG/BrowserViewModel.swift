@@ -26,9 +26,12 @@ struct DownloadItem: Identifiable {
     let createdAt: Date
 }
 
-final class BrowserViewModel: NSObject, ObservableObject {
+final class BrowserViewModel: NSObject, ObservableObject, Identifiable {
+    let id = UUID()
+    let isPrivate: Bool
     let webView: WKWebView
     let store: BrowserStore
+    var onOpenNewTab: ((URLRequest) -> Void)?
 
     @Published var addressText = ""
     @Published var progress: Double = 0
@@ -44,10 +47,16 @@ final class BrowserViewModel: NSObject, ObservableObject {
     private var downloadObjects: [UUID: WKDownload] = [:]
     private var downloadCancellables: [UUID: AnyCancellable] = [:]
 
-    override init() {
+    override convenience init() {
+        self.init(isPrivate: false)
+    }
+
+    init(isPrivate: Bool) {
+        self.isPrivate = isPrivate
         let configuration = WKWebViewConfiguration()
         configuration.allowsInlineMediaPlayback = true
         configuration.defaultWebpagePreferences.allowsContentJavaScript = true
+        configuration.websiteDataStore = isPrivate ? .nonPersistent() : .default()
         AdBlocker.install(on: configuration.userContentController)
 
         webView = WKWebView(frame: .zero, configuration: configuration)
@@ -68,7 +77,7 @@ final class BrowserViewModel: NSObject, ObservableObject {
     }
 
     var canBookmarkCurrent: Bool {
-        guard hasStarted, let scheme = URL(string: addressText)?.scheme?.lowercased() else { return false }
+        guard !isPrivate, hasStarted, let scheme = URL(string: addressText)?.scheme?.lowercased() else { return false }
         return scheme == "http" || scheme == "https"
     }
 
@@ -86,9 +95,14 @@ final class BrowserViewModel: NSObject, ObservableObject {
         let trimmed = input.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
         let url = resolve(trimmed)
+        load(request: URLRequest(url: url))
+    }
+
+    func load(request: URLRequest) {
+        guard let url = request.url else { return }
         hasStarted = true
         addressText = url.absoluteString
-        webView.load(URLRequest(url: url))
+        webView.load(request)
     }
 
     func goBack() {
@@ -109,6 +123,21 @@ final class BrowserViewModel: NSObject, ObservableObject {
 
     func stop() {
         webView.stopLoading()
+    }
+
+    func load(fileURL: URL) {
+        hasStarted = true
+        addressText = fileURL.lastPathComponent
+        pageTitle = fileURL.lastPathComponent
+        webView.loadFileURL(fileURL, allowingReadAccessTo: fileURL.deletingLastPathComponent())
+    }
+
+    func clearPrivateData() {
+        guard isPrivate else { return }
+        webView.configuration.websiteDataStore.removeData(
+            ofTypes: WKWebsiteDataStore.allWebsiteDataTypes(),
+            modifiedSince: .distantPast
+        ) {}
     }
 
     func goHome() {
@@ -143,9 +172,11 @@ final class BrowserViewModel: NSObject, ObservableObject {
             return url
         }
 
-        let query = input.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? input
-        return URL(string: "https://www.google.com/search?q=" + query)
-            ?? URL(string: "https://www.google.com")!
+        var search = URLComponents()
+        search.scheme = "https"
+        search.host = "duckduckgo.com"
+        search.queryItems = [URLQueryItem(name: "q", value: input)]
+        return search.url ?? URL(string: "https://duckduckgo.com")!
     }
 
     // MARK: - Downloads
@@ -346,8 +377,10 @@ extension BrowserViewModel: WKNavigationDelegate {
         if let url = webView.url,
            let scheme = url.scheme?.lowercased(),
            scheme == "http" || scheme == "https" {
-            let title = webView.title ?? pageTitle
-            BrowserStore.shared.addHistory(title: title, urlString: url.absoluteString)
+            if !isPrivate {
+                let title = webView.title ?? pageTitle
+                BrowserStore.shared.addHistory(title: title, urlString: url.absoluteString)
+            }
         }
     }
 
@@ -357,7 +390,9 @@ extension BrowserViewModel: WKNavigationDelegate {
         for navigationAction: WKNavigationAction,
         windowFeatures: WKWindowFeatures
     ) -> WKWebView? {
-        if navigationAction.targetFrame == nil || navigationAction.targetFrame?.isMainFrame == false {
+        if navigationAction.targetFrame == nil {
+            onOpenNewTab?(navigationAction.request)
+        } else if navigationAction.targetFrame?.isMainFrame == false {
             webView.load(navigationAction.request)
         }
         return nil
