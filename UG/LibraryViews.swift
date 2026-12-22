@@ -5,6 +5,7 @@
 
 import QuickLook
 import SwiftUI
+import UIKit
 
 // MARK: - Shared sheet chrome
 
@@ -96,6 +97,32 @@ private extension View {
     func glassCard() -> some View {
         modifier(GlassCard())
     }
+
+    // presentationBackground is iOS 16.4+; deployment target is iOS 15.
+    @ViewBuilder
+    func ugSheetBackground() -> some View {
+        if #available(iOS 16.4, *) {
+            presentationBackground(Color.black)
+        } else {
+            self
+        }
+    }
+}
+
+// ShareLink is iOS 16+; deployment target is iOS 15, so share via UIKit.
+private struct ShareItem: Identifiable {
+    let id = UUID()
+    let url: URL
+}
+
+private struct ActivityShareView: UIViewControllerRepresentable {
+    let url: URL
+
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        UIActivityViewController(activityItems: [url], applicationActivities: nil)
+    }
+
+    func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
 }
 
 // MARK: - History
@@ -144,7 +171,7 @@ struct HistoryView: View {
             }
         }
         .preferredColorScheme(.dark)
-        .presentationBackground(Color.black)
+        .ugSheetBackground()
     }
 
     private func row(for entry: HistoryEntry) -> some View {
@@ -238,7 +265,7 @@ struct BookmarksView: View {
             }
         }
         .preferredColorScheme(.dark)
-        .presentationBackground(Color.black)
+        .ugSheetBackground()
     }
 
     private func row(for bookmark: Bookmark) -> some View {
@@ -295,6 +322,7 @@ struct BookmarksView: View {
 struct DownloadsView: View {
     @ObservedObject var browser: BrowserViewModel
     @State private var previewURL: URL?
+    @State private var shareItem: ShareItem?
 
     var body: some View {
         ZStack {
@@ -327,8 +355,11 @@ struct DownloadsView: View {
             }
         }
         .preferredColorScheme(.dark)
-        .presentationBackground(Color.black)
+        .ugSheetBackground()
         .quickLookPreview($previewURL)
+        .sheet(item: $shareItem) { item in
+            ActivityShareView(url: item.url)
+        }
     }
 
     private func row(for item: DownloadItem) -> some View {
@@ -392,7 +423,9 @@ struct DownloadsView: View {
                 }
             case .finished:
                 if let fileURL = item.fileURL {
-                    ShareLink(item: fileURL) {
+                    Button {
+                        shareItem = ShareItem(url: fileURL)
+                    } label: {
                         smallIcon("square.and.arrow.up")
                     }
                     .buttonStyle(.plain)
@@ -584,7 +617,7 @@ struct TabSwitcherView: View {
             }
         }
         .preferredColorScheme(.dark)
-        .presentationBackground(Color.black)
+        .ugSheetBackground()
         .safeAreaInset(edge: .bottom, spacing: 0) {
             HStack(spacing: 0) {
                 Button {

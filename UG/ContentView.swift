@@ -66,7 +66,7 @@ struct ContentView: View {
             TabSwitcherView(manager: tabs)
         }
         .onAppear(perform: importSharedItems)
-        .onChange(of: scenePhase) { _, phase in
+        .onChange(of: scenePhase) { phase in
             if phase == .active {
                 importSharedItems()
             }
@@ -261,7 +261,7 @@ private struct HomeView: View {
             Text("BOOKMARKS")
                 .font(.caption2.weight(.bold))
                 .foregroundStyle(.white.opacity(0.4))
-                .tracking(1.2)
+                .kerning(1.2)
                 .padding(.horizontal, 20)
 
             ScrollView(.horizontal, showsIndicators: false) {
