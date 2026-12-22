@@ -6,7 +6,7 @@
 import Foundation
 
 enum SharedContentStore {
-    static let appGroupIdentifier = "group.com.organizationName.UG.shared"
+    static let appGroupIdentifier = "group.com.ug404.UGBrowser.shared"
     static let pendingItemsKey = "ug.pendingShares.v1"
 
     static func takePendingItems() -> [[String: String]] {

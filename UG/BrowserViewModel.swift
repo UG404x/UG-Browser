@@ -132,7 +132,14 @@ final class BrowserViewModel: NSObject, ObservableObject, Identifiable {
         }
     }
 
+    /// Closing a tab must kill its video/audio for good.
+    /// stopLoading() alone does NOT pause media already playing,
+    /// so pause every media element, unload the page, then stop.
     func stop() {
+        webView.evaluateJavaScript(
+            "document.querySelectorAll('video,audio').forEach(function(m){try{m.pause();m.removeAttribute('src');m.load();}catch(e){}});"
+        )
+        webView.loadHTMLString("", baseURL: nil)
         webView.stopLoading()
     }
 
@@ -152,7 +159,7 @@ final class BrowserViewModel: NSObject, ObservableObject, Identifiable {
     }
 
     func goHome() {
-        webView.stopLoading()
+        stop()
         hasStarted = false
         addressText = ""
         pageTitle = ""

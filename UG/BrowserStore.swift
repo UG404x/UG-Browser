@@ -34,14 +34,16 @@ final class BrowserStore: ObservableObject {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        isAdBlockerEnabled = defaults.object(forKey: adBlockerKey) as? Bool ?? true
+        // Shield starts ON every launch; turning it off lasts
+        // only for this session (persisted OFF looks broken).
+        defaults.removeObject(forKey: adBlockerKey)
+        isAdBlockerEnabled = true
         load()
     }
 
     func setAdBlockerEnabled(_ enabled: Bool) {
         guard isAdBlockerEnabled != enabled else { return }
         isAdBlockerEnabled = enabled
-        defaults.set(enabled, forKey: adBlockerKey)
     }
 
     // MARK: - Bookmarks
